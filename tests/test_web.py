@@ -138,7 +138,9 @@ class SettingsPage(unittest.TestCase):
 
     def test_oversized_and_unknown_requests(self):
         self.sign_in()
-        response, _ = self.request("POST", "/settings", raw="x", headers={"Content-Length": "999999"})
+        # headers only: the server refuses without reading a body, and unread bytes would
+        # sometimes make the connection drop before the answer arrived
+        response, _ = self.request("POST", "/settings", raw=b"", headers={"Content-Length": "999999"})
         self.assertEqual(response.status, 400)
         response, _ = self.request("GET", "/../config.toml")
         self.assertEqual(response.status, 404)
