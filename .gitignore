@@ -1,0 +1,13 @@
+# built on the clock; the downloaded quote collections are for personal use, never commit them
+data/quotes.json
+data/cache/
+
+# this clock only
+settings.local.json
+data/local_quotes.csv
+state/
+
+__pycache__/
+*.pyc
+/*.png
+/frames/

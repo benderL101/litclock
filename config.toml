@@ -1,0 +1,19 @@
+# Literature clock settings. Restart the clock after editing:
+#   sudo systemctl restart litclock
+
+family_friendly = true        # false also shows quotes flagged as not safe for work
+borrow_twelve_hours = true    # let a thin minute reuse quotes from the same time 12 hours away
+full_refresh_minutes = 60     # flashing clean-up refresh every hour; lower it if ghosting builds up
+use_partial_refresh = true    # false = flash on every minute (only for troubleshooting)
+lead_seconds = 1.2            # start the update this long before the minute turns
+rotate_180 = false            # true if the picture is upside down in your case
+
+quiet_start = ""              # e.g. "23:00" to pause overnight; leave empty to run all night
+quiet_end = ""                # e.g. "06:00"
+
+[layout]
+margin_x = 46                 # pixels; the panel is 960 x 680
+footer_size = 30              # size of the book and author line
+max_size = 132                # largest quote text
+min_size = 18                 # smallest quote text
+line_spacing = 1.24

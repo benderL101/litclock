@@ -1,0 +1,15 @@
+[Unit]
+Description=Literature clock (e-paper quote clock)
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__DIR__
+ExecStart=/usr/bin/python3 -m litclock
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target
