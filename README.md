@@ -14,12 +14,13 @@ battery backup.
 |---|---|
 | Layout of every quote at every text size | The e-paper panel. Its command sequences and refresh table match Waveshare's official driver, but no panel has run them |
 | Timing, including both daylight saving changes | The knob and its wiring (tested with the `gpiozero` library's simulated pins) |
-| Knob menu, battery logic, updates with rollback, settings page | The battery wiring and a real shutdown |
+| Knob menu, battery logic, updates with rollback, settings page | The battery, power and switch wiring, and a real shutdown |
 | | The Wi-Fi setup hotspot and changing Wi-Fi |
 | | `install.sh` on a real Pi (dry run only) |
 
 Start with [the display test](#2-test-the-screen), then the knob, and wire the
-battery last.
+battery last. The knob and battery are optional, so the clock can run from a wall
+adapter [while parts are on the way](#6-wiring-the-knob).
 
 ## 1. Set up the Raspberry Pi
 
@@ -163,6 +164,22 @@ it from the knob menu (it closes after 10 minutes).
 
 ## 6. Wiring the knob
 
+### Before the PowerBoost and switch arrive
+
+![Wiring before the PowerBoost and switch arrive](docs/wiring-before-powerboost.svg)
+
+- Power the Pi from a good 5 V micro-USB adapter (2.5 A is a safe choice) in its
+  **PWR IN** port.
+- Leave pins 36 and 37 empty, and leave **Low battery shutdown** off (the default).
+- Use **Shut down** (settings page or knob) and wait about 30 seconds before
+  unplugging, because cutting power while the Pi runs can damage its memory card.
+  Plug it back in to start it again.
+- The knob is optional. Without it, use the settings page.
+
+### The knob's wires
+
+Wire with the power off. Pin numbers are physical positions on the Pi's header.
+
 | KY-040 | Pi | Physical pin |
 |---|---|---|
 | CLK | GPIO5 | 29 |
@@ -181,16 +198,54 @@ way, set `knob_reverse = true`.
 > sits at battery voltage (up to 4.2 V) and USB is the 5 V from the charger
 > ([Adafruit's pin guide](https://learn.adafruit.com/adafruit-powerboost-1000c-load-share-usb-charge-boost/pinouts)).
 
-Parts: one Schottky diode (BAT43, BAT85 or 1N5817), one 10 kΩ and one 15 kΩ resistor.
+### After the PowerBoost and switch arrive
 
-```
-LBO:   PowerBoost LBO ──|◄──── GPIO26 (pin 37)
-                         the diode's stripe faces the PowerBoost
+The screen and knob stay wired as before.
 
-USB:   PowerBoost USB ──[10 kΩ]──┬── GPIO16 (pin 36)
-                                 [15 kΩ]
-                                 └── GND
-```
+![Wiring after the PowerBoost and switch arrive](docs/wiring-after-powerboost.svg)
+
+You need:
+
+- the PowerBoost 1000C and a 3.7 V LiPo battery
+- a charger that can supply 2 A, with thick wires (Adafruit's advice)
+- a small on/off switch
+- one small Schottky diode, **BAT43 or BAT85** (larger ones such as the 1N5817
+  leak more current backwards)
+- one 10 kΩ and one 15 kΩ resistor
+
+### Power and switch
+
+| From | To |
+|---|---|
+| Charger | PowerBoost micro USB socket |
+| Battery | PowerBoost JST socket |
+| Switch | between PowerBoost `EN` and `GND` |
+| PowerBoost `5V` | Pi pin 2 |
+| PowerBoost `GND` | Pi pin 6 |
+
+- **Before connecting the battery, check its plug's positive and negative match
+  the board.** Adafruit specifically warns about this.
+- **The Pi now gets power only through the PowerBoost.** Don't plug a wall adapter
+  into the Pi again: it could put voltage back onto the PowerBoost's 5 V output,
+  which Adafruit says to avoid while the board is switched off.
+- **Instead of the pin 2 and pin 6 wires**, you can solder on the USB-A socket that
+  comes with the board and run a USB cable to the Pi's **PWR IN** port. The plugs
+  cannot go in reversed. The signal wires below stay the same, including the 15 kΩ
+  resistor's connection to ground.
+- **The switch is on when open** and off when closed (`EN` joined to `GND`). It only
+  carries a signal, so a very small switch is fine. **Shut down first**, wait about
+  30 seconds, then switch off. Switching off while the Pi runs is like pulling the
+  plug.
+- Adafruit's guide does not say whether the battery charges while switched off, so
+  check that before relying on it.
+
+### Signal wires
+
+| From | Through | To |
+|---|---|---|
+| PowerBoost `LBO` | the diode, **stripe towards the PowerBoost** | GPIO26 (pin 37) |
+| PowerBoost `USB` | 10 kΩ | GPIO16 (pin 36) |
+| GPIO16 (pin 36) | 15 kΩ | GND |
 
 LBO uses a diode and not a resistor divider because Adafruit's guide does not give
 the value of the PowerBoost's own pull-up resistor on LBO. With a divider, that
@@ -198,14 +253,34 @@ resistor could drag a healthy battery's reading low enough to look flat. With th
 diode, the Pi's own 3.3 V pull-up supplies the "fine" level and the PowerBoost can
 only pull it down.
 
-**Before connecting to the Pi**, plug in the charger and measure the USB junction
-(where GPIO16 will go) with a multimeter: about 3.0 V, and never above 3.3 V. Check
-the diode's direction with the meter's diode test. Then connect, and run
-`python3 tools/test_hardware.py --battery`: unplugging the charger should show
-USB `absent`.
+### Connect in this order
 
-Then turn on **Low battery shutdown** in the knob menu or settings page. It is
-off until you do. The clock then shuts down when:
+1. Shut down the Pi and unplug it.
+2. Before fitting the diode, check which way round it is with a multimeter's diode
+   test: with the black probe on the striped end it reads about 0.2 to 0.4 V, and
+   with the probes swapped it shows an open circuit.
+3. Wire the PowerBoost, switch, diode and resistors, but **not yet the wires to the
+   Pi**.
+4. Connect the battery and charger, with the switch open (on). With the black probe
+   on `GND`, `5V` should read about +5 to +5.2 V, and the point that will go to
+   GPIO16 about 3 V, **never above 3.3 V**. If either is wrong, stop there.
+5. Unplug both the charger and the battery, then connect the wires to the Pi.
+6. Reconnect them, let the Pi start, then run:
+
+   ```
+   cd litclock
+   sudo systemctl stop litclock
+   python3 tools/test_hardware.py --battery
+   ```
+
+   Unplugging the charger should show USB power `absent`, and plugging it in
+   `present`. Press Ctrl+C, then `sudo systemctl start litclock`.
+7. Only if that works, turn on **Low battery shutdown** in the knob menu or
+   settings page. It is off until you do.
+
+### What happens then
+
+The clock shuts down when:
 
 - LBO has been low for 10 seconds with no charger (under 3.2 V), or
 - it has been on battery for `battery_minutes` (default 30; 0 waits for LBO).
@@ -217,9 +292,9 @@ the screen says why (e-paper keeps that without power). Plugging in during the 1
 second warning cancels it.
 
 **Restarting:** after a shutdown the PowerBoost still supplies 5 V, so the Pi
-stays off, even when the charger comes back, until its power is switched off and
-on (for example with a switch from the PowerBoost's EN pin to GND). A shut-down Pi
-also still draws a little from the battery. Restarting by itself needs extra
+stays off, even when the charger comes back. Switch off, then on again, to start
+it. Switching off also disconnects the Pi from the battery; until you do, a
+shut-down Pi still draws a little from it. Restarting by itself needs extra
 hardware and is not decided yet.
 
 ## 8. The quotes

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="420" viewBox="0 0 680 420" role="img">
+<title>Wiring after the PowerBoost and switch arrive</title>
+<desc>The charger plugs into the PowerBoost micro USB socket and the LiPo battery into its JST socket. An on/off switch joins EN to GND. PowerBoost 5V goes to Pi pin 2 and GND to Pi pin 6. LBO goes to Pi pin 37 through a diode with its stripe toward the PowerBoost. The PowerBoost USB pin goes through 10 kilohm to Pi pin 36, with 15 kilohm from that point to ground.</desc>
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+  .t { font-size: 14px; }
+  .th { font-size: 14px; font-weight: 600; }
+  .ts { font-size: 12px; fill: #57606a; }
+  .box { fill: #f6f8fa; stroke: #8c959f; stroke-width: 1; }
+  .part { fill: #faeeda; stroke: #854f0b; stroke-width: 1; }
+</style>
+<rect x="0" y="0" width="680" height="420" rx="8" fill="#ffffff"/>
+<rect class="box" x="190" y="40" width="130" height="360" rx="8"/>
+<rect class="box" x="520" y="40" width="140" height="360" rx="8"/>
+<text class="th" x="255" y="60" text-anchor="middle" dominant-baseline="central">PowerBoost</text>
+<text class="th" x="590" y="60" text-anchor="middle" dominant-baseline="central">Raspberry Pi</text>
+<rect class="box" x="20" y="74" width="120" height="52" rx="8"/>
+<text class="th" x="80" y="91" text-anchor="middle" dominant-baseline="central">Charger</text>
+<text class="ts" x="80" y="110" text-anchor="middle" dominant-baseline="central">5 V, 2 A</text>
+<line x1="140" y1="100" x2="190" y2="100" stroke="#E24B4A" stroke-width="2.5"/>
+<text class="ts" x="198" y="100" dominant-baseline="central">micro USB</text>
+<rect class="box" x="20" y="144" width="120" height="52" rx="8"/>
+<text class="th" x="80" y="161" text-anchor="middle" dominant-baseline="central">LiPo battery</text>
+<text class="ts" x="80" y="180" text-anchor="middle" dominant-baseline="central">Check polarity</text>
+<line x1="140" y1="170" x2="190" y2="170" stroke="#E24B4A" stroke-width="2.5"/>
+<text class="ts" x="198" y="170" dominant-baseline="central">JST</text>
+<rect class="box" x="20" y="276" width="120" height="94" rx="8"/>
+<text class="th" x="80" y="303" text-anchor="middle" dominant-baseline="central">On/off switch</text>
+<text class="ts" x="80" y="326" text-anchor="middle" dominant-baseline="central">Closed: off</text>
+<text class="ts" x="80" y="346" text-anchor="middle" dominant-baseline="central">Open: on</text>
+<line x1="140" y1="296" x2="190" y2="296" stroke="#888780" stroke-width="1.5"/>
+<text class="t" x="198" y="296" dominant-baseline="central">EN</text>
+<line x1="140" y1="354" x2="190" y2="354" stroke="#888780" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text class="t" x="198" y="354" dominant-baseline="central">GND</text>
+<text class="t" x="310" y="100" text-anchor="end" dominant-baseline="central">5V</text>
+<line x1="320" y1="100" x2="520" y2="100" stroke="#E24B4A" stroke-width="2.5"/>
+<text class="t" x="532" y="100" dominant-baseline="central">Pin 2 (5 V)</text>
+<text class="t" x="310" y="170" text-anchor="end" dominant-baseline="central">LBO</text>
+<line x1="320" y1="170" x2="396" y2="170" stroke="#1D9E75" stroke-width="1.5"/>
+<line x1="396" y1="156" x2="396" y2="184" stroke="#BA7517" stroke-width="4"/>
+<polygon points="424,157 424,183 398,170" fill="#BA7517"/>
+<line x1="424" y1="170" x2="520" y2="170" stroke="#1D9E75" stroke-width="1.5"/>
+<text class="ts" x="420" y="146" text-anchor="middle">Diode, stripe left</text>
+<text class="t" x="532" y="170" dominant-baseline="central">Pin 37</text>
+<text class="t" x="310" y="250" text-anchor="end" dominant-baseline="central">USB</text>
+<line x1="320" y1="250" x2="344" y2="250" stroke="#E24B4A" stroke-width="2"/>
+<rect class="part" x="344" y="235" width="64" height="30" rx="4"/>
+<text class="th" x="376" y="250" text-anchor="middle" dominant-baseline="central">10 kΩ</text>
+<line x1="408" y1="250" x2="520" y2="250" stroke="#1D9E75" stroke-width="1.5"/>
+<circle cx="450" cy="250" r="4" fill="#1D9E75"/>
+<text class="t" x="532" y="250" dominant-baseline="central">Pin 36</text>
+<line x1="450" y1="250" x2="450" y2="288" stroke="#1D9E75" stroke-width="1.5"/>
+<rect class="part" x="418" y="288" width="64" height="36" rx="4"/>
+<text class="th" x="450" y="306" text-anchor="middle" dominant-baseline="central">15 kΩ</text>
+<line x1="450" y1="324" x2="450" y2="370" stroke="#888780" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text class="t" x="310" y="370" text-anchor="end" dominant-baseline="central">GND</text>
+<line x1="320" y1="370" x2="520" y2="370" stroke="#888780" stroke-width="1.5" stroke-dasharray="6 4"/>
+<circle cx="450" cy="370" r="4" fill="#888780"/>
+<text class="t" x="532" y="370" dominant-baseline="central">Pin 6 (GND)</text>
+</svg>

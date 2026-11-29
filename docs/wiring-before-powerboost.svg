@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="330" viewBox="0 0 680 330" role="img">
+<title>Wiring before the PowerBoost and switch arrive</title>
+<desc>A 5 volt wall adapter plugs into the PWR IN port of the Pi Zero 2 WH. The display HAT and e-paper panel connect to the Pi. The knob is optional and uses pins 29, 31, 33, 17 and 34. Pins 36 and 37 stay empty.</desc>
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+  .t { font-size: 14px; }
+  .th { font-size: 14px; font-weight: 600; }
+  .ts { font-size: 12px; fill: #57606a; }
+  .box { fill: #f6f8fa; stroke: #8c959f; stroke-width: 1; }
+</style>
+<rect x="0" y="0" width="680" height="330" rx="8" fill="#ffffff"/>
+<rect class="box" x="40" y="50" width="140" height="56" rx="8"/>
+<text class="th" x="110" y="68" text-anchor="middle" dominant-baseline="central">Wall adapter</text>
+<text class="ts" x="110" y="88" text-anchor="middle" dominant-baseline="central">5 V micro-USB</text>
+<line x1="180" y1="78" x2="260" y2="78" stroke="#E24B4A" stroke-width="2.5"/>
+<text class="ts" x="220" y="68" text-anchor="middle">PWR IN</text>
+<rect class="box" x="260" y="40" width="160" height="140" rx="8"/>
+<text class="th" x="340" y="78" text-anchor="middle" dominant-baseline="central">Pi Zero 2 WH</text>
+<text class="ts" x="340" y="132" text-anchor="middle" dominant-baseline="central">Pins 36 and 37</text>
+<text class="ts" x="340" y="152" text-anchor="middle" dominant-baseline="central">stay empty</text>
+<line x1="420" y1="78" x2="500" y2="78" stroke="#1D9E75" stroke-width="1.5"/>
+<rect class="box" x="500" y="50" width="140" height="56" rx="8"/>
+<text class="th" x="570" y="68" text-anchor="middle" dominant-baseline="central">Display HAT</text>
+<text class="ts" x="570" y="88" text-anchor="middle" dominant-baseline="central">and e-paper panel</text>
+<line x1="340" y1="180" x2="340" y2="240" stroke="#1D9E75" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text class="ts" x="352" y="214">5 wires</text>
+<rect class="box" x="180" y="240" width="320" height="64" rx="8" stroke-dasharray="6 4"/>
+<text class="th" x="340" y="261" text-anchor="middle" dominant-baseline="central">KY-040 knob (optional)</text>
+<text class="ts" x="340" y="284" text-anchor="middle" dominant-baseline="central">CLK 29, DT 31, SW 33, + 17, GND 34</text>
+</svg>
