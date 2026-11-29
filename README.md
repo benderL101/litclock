@@ -91,10 +91,12 @@ internet.
 | `footer_text` (book and author) | `off`, `small`, `medium`, `large` |
 | `dark_mode`, `show_time`, `show_date` | `true` / `false` |
 
-`large` fills the screen as far as the margins allow. `xl` also narrows the
-margins and line spacing; short quotes grow a lot, long ones only a little,
-because they already fill the screen. The smaller sizes shrink every quote.
-[config.toml](config.toml) lists every setting, including exact pixel values.
+`large` already fills the screen as far as its margins allow, so there is limited
+room to go bigger. `xl` narrows the margins and line spacing: a typical quote comes
+out about 12% bigger, and nearly all gain between 5% and 20% (a very few short ones
+gain more). The smaller sizes shrink every quote: `xs` is a little over half the
+size of `large`. [config.toml](config.toml) lists every setting, including exact
+pixel values.
 
 There are three layers, and later ones win: built-in defaults, `config.toml` (in
 GitHub), then `settings.local.json` (on the clock, written by the knob and the
