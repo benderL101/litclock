@@ -7,7 +7,7 @@ from common import ROOT, Folder
 from litclock import fonts
 from litclock.menu import Menu, build_items
 from litclock.render import drawable, find_phrase, render, render_message
-from litclock.settings import BY_KEY, Config
+from litclock.settings import BY_KEY, Config, check
 
 SHORT = ("It was nine o'clock.", "nine o'clock", "A Book", "A. Writer")
 LONG_QUOTE = ("It was a quarter past nine when the whole long story began to unwind, " * 9).strip()
@@ -123,6 +123,11 @@ class Drawing(unittest.TestCase):
                     # nothing touches the very edge of the screen
                     for edge in ((0, 0, 3, 680), (957, 0, 960, 680), (0, 0, 960, 3)):
                         self.assertEqual(black(image, edge), 0)
+
+    def test_every_packaged_font_name_can_be_saved(self):
+        for family in fonts.PACKAGED:
+            with self.subTest(family=family):
+                check(BY_KEY["font"], family)
 
     def test_missing_font_falls_back(self):
         self.assertEqual(render(*SHORT, {"font": "No Such Font"}).tobytes(), render(*SHORT, {}).tobytes())

@@ -106,7 +106,7 @@ settings page.
 ### Typefaces
 
 `install.sh` adds DejaVu Serif and Sans, Liberation Serif and Sans, Typewriter
-(Liberation Mono), Linux Libertine, Pagella (Palatino style), Schoolbook,
+(Liberation Mono), Linux Libertine, Pagella (like Palatino), Schoolbook,
 Vollkorn, Comic Neue and, on newer Raspberry Pi OS (Trixie), Atkinson
 Hyperlegible. Some draw wider than others, so the same quote can come out a
 different size.
