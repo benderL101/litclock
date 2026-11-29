@@ -1,0 +1,53 @@
+# Runs on the two Debian releases Raspberry Pi OS is built on, with the same
+# Python, imaging, GPIO and typeface packages the Pi installs.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        debian: [bookworm, trixie]
+    runs-on: ubuntu-latest
+    container: debian:${{ matrix.debian }}
+    steps:
+      - name: Install the basics
+        run: |
+          apt-get update
+          apt-get install -y git python3 python3-pil python3-gpiozero shellcheck systemd
+
+      - uses: actions/checkout@v4
+
+      - name: Install the typefaces install.sh asks for
+        run: |
+          for package in $(grep -o 'fonts-[a-z0-9-]*' install.sh | sort -u); do
+            apt-get install -y "$package" || echo "not available on ${{ matrix.debian }}: $package"
+          done
+
+      - name: Check the installer and service files
+        run: |
+          shellcheck -S warning install.sh
+          mkdir /tmp/units
+          for unit in litclock.service litclock-update.service litclock-update.timer litclock-update.path; do
+            sed -e "s|__USER__|root|g" -e "s|__DIR__|$PWD|g" "$unit" > "/tmp/units/$unit"
+          done
+          systemd-analyze verify /tmp/units/*
+
+      - name: Run the tests
+        env:
+          LITCLOCK_EXPECT_FONTS: ${{ matrix.debian }}
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build the real quotes, then self-test with them
+        run: |
+          python3 tools/build_quotes.py
+          python3 -m litclock --selftest
+          python3 -m litclock --fonts
+          python3 -m litclock --preview 13:36 /tmp/preview.png

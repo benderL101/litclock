@@ -1,10 +1,30 @@
 """Driver for the Waveshare 13.3inch e-Paper HAT (K), 960 x 680, black/white.
 
 The register sequences and the partial-refresh waveform table come from
-Waveshare's own epd13in3k.py (MIT-style licence, Waveshare team, 2023). This
-version sends whole frames in one SPI transfer, which is far faster on a
-Pi Zero, and rewrites the "previous image" memory before each partial update
-so the panel can be put to sleep between minutes.
+Waveshare's own epd13in3k.py (V1.0, 8 September 2023). This version sends whole
+frames in one SPI transfer, which is far faster on a Pi Zero, and rewrites the
+"previous image" memory before each partial update so the panel can be put to
+sleep between minutes.
+
+Waveshare's notice, which covers the parts taken from their file:
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documnetation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to  whom the Software is
+    furished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS OR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
 """
 import logging
 import time
@@ -15,6 +35,7 @@ WIDTH, HEIGHT = 960, 680
 FRAME_BYTES = WIDTH // 8 * HEIGHT
 
 RST_PIN, DC_PIN, BUSY_PIN, PWR_PIN = 17, 25, 24, 18   # BCM numbering; CS is SPI0 CE0 (GPIO 8)
+POWER_OFF_DELAY = 2.0
 
 LUT_PARTIAL = [
     0x15, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -146,6 +167,7 @@ class EPD:
     def close(self):
         try:
             self.sleep()
+            time.sleep(POWER_OFF_DELAY)     # Waveshare waits this long before cutting power
         finally:
             self._spi.close()
             for dev in (self._rst, self._dc, self._busy):

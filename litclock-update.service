@@ -1,0 +1,12 @@
+[Unit]
+Description=Update the literature clock from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__DIR__
+ExecStart=/usr/bin/python3 tools/update.py
+Nice=10
+TimeoutStartSec=30min

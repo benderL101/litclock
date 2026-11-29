@@ -1,19 +1,70 @@
-# Literature clock settings. Restart the clock after editing:
-#   sudo systemctl restart litclock
+# Literature clock settings.
+#
+# Edit this file on GitHub and the clock picks the change up by itself within a
+# few minutes. A mistake here is caught by the clock's self-test, and the clock
+# keeps its old version until the file is fixed.
+#
+# Changes made with the knob or the settings page are saved on the clock (in
+# settings.local.json) and win over this file for those settings. "Use the
+# settings from GitHub" on the settings page forgets them.
 
-family_friendly = true        # false also shows quotes flagged as not safe for work
-borrow_twelve_hours = true    # let a thin minute reuse quotes from the same time 12 hours away
-full_refresh_minutes = 60     # flashing clean-up refresh every hour; lower it if ghosting builds up
+# ---- text -----------------------------------------------------------------
+text_size = "large"           # "xs", "small", "medium", "large", "xl"
+font = "Gelasio"              # see  python3 -m litclock --fonts
+time_style = "bold"           # "bold", "underline", "bold_underline", "plain"
+align = "left"                # "left" or "centre"
+footer_text = "medium"        # book and author: "off", "small", "medium", "large"
+
+# ---- screen ---------------------------------------------------------------
+dark_mode = false             # white on black
+show_time = false             # small digital time, bottom left
+show_date = false             # date, bottom left
+rotate_180 = false            # true if the picture is upside down in your case
+full_refresh_minutes = 60     # flashing clean-up refresh; lower it if ghosting builds up
 use_partial_refresh = true    # false = flash on every minute (only for troubleshooting)
 lead_seconds = 1.2            # start the update this long before the minute turns
-rotate_180 = false            # true if the picture is upside down in your case
 
+# ---- quotes ---------------------------------------------------------------
+family_friendly = true        # false also shows quotes flagged as not safe for work
+borrow_twelve_hours = true    # let a thin minute reuse quotes from the same time 12 hours away
+
+# ---- time -----------------------------------------------------------------
 quiet_start = ""              # e.g. "23:00" to pause overnight; leave empty to run all night
 quiet_end = ""                # e.g. "06:00"
+timezone = ""                 # e.g. "Australia/Perth"; empty = the Pi's time zone
+wait_for_time_sync = true
 
+# ---- knob (KY-040). BCM GPIO numbers; wiring is in the README -------------
+knob_enabled = true
+knob_clk_pin = 5
+knob_dt_pin = 6
+knob_sw_pin = 13
+knob_reverse = false          # true if turning goes the wrong way
+menu_timeout_seconds = 30
+
+# ---- battery (PowerBoost 1000C) -------------------------------------------
+# Leave off until LBO and USB are wired through the diode and resistors in the
+# README. Never wire either one straight to the Pi.
+battery_shutdown = false
+battery_minutes = 30          # shut down after this long on battery; 0 = only on low battery
+battery_lbo_pin = 26          # 0 = not wired
+battery_usb_pin = 16          # 0 = not wired
+
+# ---- updates, Wi-Fi and the settings page ---------------------------------
+auto_update = true
+update_minutes = 5            # how often to look at GitHub (5 or more)
+update_branch = "main"
+wifi_setup_hotspot = true     # offer a setup hotspot if no Wi-Fi is found at start-up
+web_enabled = true
+web_port = 8080
+
+# ---- fine control (optional) ----------------------------------------------
+# Pixel values here win over text_size. The screen is 960 x 680.
 [layout]
-margin_x = 46                 # pixels; the panel is 960 x 680
-footer_size = 30              # size of the book and author line
-max_size = 132                # largest quote text
-min_size = 18                 # smallest quote text
-line_spacing = 1.24
+# margin_x = 46
+# margin_top = 34
+# margin_bottom = 26
+# max_size = 132              # largest quote text
+# min_size = 18               # smallest quote text
+# line_spacing = 1.24
+# footer_size = 30

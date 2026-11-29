@@ -1,0 +1,9 @@
+[Unit]
+Description="Check for an update now", from the knob menu or settings page
+
+[Path]
+PathExists=__DIR__/state/update-now
+Unit=litclock-update.service
+
+[Install]
+WantedBy=paths.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for literature clock updates
+
+[Timer]
+OnBootSec=3min
+# update_minutes in config.toml can space the checks further apart
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

@@ -216,8 +216,13 @@ def main():
                     borrowed_total += 1
         out[t] = entries
 
-    with open(os.path.join(DATA, "quotes.json"), "w", encoding="utf-8") as f:
+    # write beside it and swap, so a power cut never leaves half a file
+    target = os.path.join(DATA, "quotes.json")
+    with open(target + ".tmp", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(target + ".tmp", target)
 
     def tally(safe_only):
         c = collections.Counter()

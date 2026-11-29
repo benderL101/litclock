@@ -52,13 +52,19 @@ class QuoteStore:
     def count(self, hour, minute):
         return len(self.by_minute.get(f"{hour:02d}:{minute:02d}", []))
 
-    def pick(self, when):
+    def pick(self, when, skip=0):
         """The quote for this minute on this date. Each day steps to the next
-        quote for that minute, so nothing repeats until all have been shown."""
+        quote for that minute, so nothing repeats until all have been shown.
+        `skip` moves along the same list, for "show me another one"."""
         t = f"{when.hour:02d}:{when.minute:02d}"
         entries = self.by_minute.get(t) or []
         if not entries:
-            words = time_in_words(when.hour, when.minute)
-            return {"q": f"It is {words}.", "p": words, "t": "", "a": "no quote for this minute yet"}
+            return plain_words(when)
         offset = zlib.crc32(("day" + t).encode())
-        return entries[(when.date().toordinal() + offset) % len(entries)]
+        return entries[(when.date().toordinal() + offset + skip) % len(entries)]
+
+
+def plain_words(when):
+    """The time written out, for a minute with no quote."""
+    words = time_in_words(when.hour, when.minute)
+    return {"q": f"It is {words}.", "p": words, "t": "", "a": "no quote for this minute yet"}

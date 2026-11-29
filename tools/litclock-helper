@@ -1,0 +1,110 @@
+#!/usr/bin/python3 -I
+"""The only part of the literature clock that runs as root.
+
+install.sh copies this to /usr/local/sbin/litclock-helper, owned by root, and
+allows the clock to run that copy with sudo. Updates pulled from GitHub never
+touch the installed copy: to change it, run `bash install.sh` again.
+
+    litclock-helper poweroff | reboot | wifi-scan | hotspot-stop
+    litclock-helper wifi-connect    reads: name, password, "hidden" or ""
+    litclock-helper hotspot-start   reads: name, password
+
+Names and passwords arrive on standard input, one per line.
+"""
+import subprocess
+import sys
+import time
+
+HOTSPOT = "litclock-hotspot"
+NMCLI = "/usr/bin/nmcli"
+SYSTEMCTL = "/usr/bin/systemctl"
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
+
+
+def die(message, code=2):
+    print(message, file=sys.stderr)
+    sys.exit(code)
+
+
+def run(*command, check=True, timeout=75):
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, env=ENV, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        die("timed out", 1)
+    if check and done.returncode:
+        die((done.stderr or done.stdout or "command failed").strip()[:300], 1)
+    return done
+
+
+def valid_name(ssid):
+    return (0 < len(ssid.encode("utf-8")) <= 32 and not ssid.startswith("-")
+            and all(ord(c) >= 32 and ord(c) != 127 for c in ssid))
+
+
+def valid_password(password, allow_empty):
+    if not password:
+        return allow_empty
+    if len(password) == 64:
+        return all(c in "0123456789abcdefABCDEF" for c in password)
+    return 8 <= len(password) <= 63 and all(32 <= ord(c) < 127 for c in password)
+
+
+def read_lines(count):
+    text = sys.stdin.buffer.read(1024).decode("utf-8", errors="strict")
+    lines = text.split("\n")
+    return [lines[i] if i < len(lines) else "" for i in range(count)]
+
+
+def profile_exists(name):
+    done = run(NMCLI, "-t", "-g", "connection.id", "connection", "show", "id", name, check=False)
+    return done.returncode == 0
+
+
+def main(argv):
+    if len(argv) != 2:
+        die("usage: litclock-helper COMMAND")
+    command = argv[1]
+
+    if command == "poweroff":
+        run(SYSTEMCTL, "poweroff")
+    elif command == "reboot":
+        run(SYSTEMCTL, "reboot")
+    elif command == "wifi-scan":
+        done = run(NMCLI, "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "yes")
+        sys.stdout.write(done.stdout)
+    elif command == "wifi-connect":
+        ssid, password, hidden = read_lines(3)
+        if not valid_name(ssid):
+            die("that network name is not allowed")
+        if not valid_password(password, allow_empty=True):
+            die("a Wi-Fi password is 8 to 63 characters")
+        existed = profile_exists(ssid)
+        # just after the hotspot stops, the radio needs a fresh scan
+        run(NMCLI, "device", "wifi", "rescan", check=False)
+        time.sleep(5)
+        args = [NMCLI, "--wait", "45", "device", "wifi", "connect", ssid]
+        if password:
+            args += ["password", password]
+        if hidden == "hidden":
+            args += ["hidden", "yes"]
+        done = run(*args, check=False)
+        if done.returncode:
+            if not existed:      # do not leave a broken profile behind
+                run(NMCLI, "connection", "delete", "id", ssid, check=False)
+            die("could not connect: check the name and password", 1)
+    elif command == "hotspot-start":
+        ssid, password = read_lines(2)
+        if not valid_name(ssid) or not valid_password(password, allow_empty=False):
+            die("bad hotspot name or password")
+        run(NMCLI, "connection", "delete", "id", HOTSPOT, check=False)
+        run(NMCLI, "radio", "wifi", "on", check=False)
+        run(NMCLI, "device", "wifi", "hotspot", "con-name", HOTSPOT, "ssid", ssid, "password", password)
+    elif command == "hotspot-stop":
+        run(NMCLI, "connection", "down", "id", HOTSPOT, check=False)
+        run(NMCLI, "connection", "delete", "id", HOTSPOT, check=False)
+    else:
+        die("unknown command")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

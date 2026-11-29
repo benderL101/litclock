@@ -1,15 +1,18 @@
 [Unit]
 Description=Literature clock (e-paper quote clock)
-After=network-online.target time-sync.target
-Wants=network-online.target
+# Deliberately not waiting for the network: with no Wi-Fi the clock must still
+# start, so that it can offer its setup hotspot.
+After=NetworkManager.service
 
 [Service]
 Type=simple
 User=__USER__
 WorkingDirectory=__DIR__
 ExecStart=/usr/bin/python3 -m litclock
-Restart=on-failure
-RestartSec=20
+Environment=PYTHONUNBUFFERED=1
+# "always", because the updater restarts the clock by asking it to stop
+Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

@@ -1,52 +1,51 @@
 # Literature clock
 
 A clock that tells the time with a quote from a book. Every minute it shows a
-quote that mentions that time, with the time in bold and the book and author at
+quote that mentions that time, with the time picked out and the book and author at
 the bottom right.
 
-Built for: Waveshare 13.3inch e-Paper HAT (K), 960 x 680 black and white, on a
-Raspberry Pi Zero 2 W. Case designed for a 256 mm printer bed (Bambu X1 Carbon).
+Built for a Waveshare 13.3inch e-Paper HAT (K), 960 x 680 black and white, on a
+Raspberry Pi Zero 2 WH, with a KY-040 knob and an Adafruit PowerBoost 1000C
+battery backup.
 
-**Status: the layout, quote rotation and timing logic are tested in simulation.
-The display driver and the case have not been tried on real hardware yet.** Run
-`tools/test_display.py` first, and measure the panel before printing the case.
+## What has and has not been tested
 
-## What is in this folder
-
-| Path | What it is |
+| Tested (on a PC, and by the tests GitHub runs on Debian) | **Not yet tried on real hardware** |
 |---|---|
-| `install.sh` | One-time setup on the Pi |
-| `config.toml` | Settings (family-friendly filter, refresh, quiet hours, text sizes) |
-| `litclock/` | The clock program |
-| `tools/build_quotes.py` | Downloads the quote collections and builds `data/quotes.json` |
-| `tools/test_display.py` | Quick hardware check |
-| `data/extras_public_domain.csv` | 268 extra quotes mined from public-domain novels |
-| `data/my_quotes.csv` | Your own quotes go here |
-| `data/flag_overrides.csv` | Un-hide or hide individual quotes |
-| `fonts/` | Gelasio typeface (SIL Open Font Licence) |
-| `case/` | 3D-printable case: STL and STEP files, plus the CadQuery source |
+| Layout of every quote at every text size | The e-paper panel. Its command sequences and refresh table match Waveshare's official driver, but no panel has run them |
+| Timing, including both daylight saving changes | The knob and its wiring (tested with the `gpiozero` library's simulated pins) |
+| Knob menu, battery logic, updates with rollback, settings page | The battery wiring and a real shutdown |
+| | The Wi-Fi setup hotspot and changing Wi-Fi |
+| | `install.sh` on a real Pi (dry run only) |
+
+Start with [the display test](#2-test-the-screen), then the knob, and wire the
+battery last.
 
 ## 1. Set up the Raspberry Pi
 
 1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. In the
    Imager settings set a username, your Wi-Fi name and password, and turn on SSH.
-2. Plug the display HAT onto the Pi's 40-pin header and connect the panel's
-   ribbon through the small adapter board, as in Waveshare's instructions.
-   Leave the two small switches on the HAT as they came in the kit.
-3. Power the Pi, wait a minute or two, then copy this folder to it and log in:
+2. Plug the display HAT onto the Pi and connect the panel's ribbon through the
+   small adapter board, as in Waveshare's instructions. Leave the two small
+   switches on the HAT as they came in the kit.
+3. Power the Pi, wait a minute or two, log in, then run:
 
    ```
-   scp -r litclock <user>@<pi-name>.local:~/
    ssh <user>@<pi-name>.local
+   sudo apt-get update && sudo apt-get install -y git
+   git clone https://github.com/benderL101/litclock.git
    cd litclock
    bash install.sh
    sudo reboot
    ```
 
-`install.sh` turns on SPI, installs four packages, sets the time zone to
-Australia/Sydney, downloads the quotes and makes the clock start on boot.
+Use `git clone`, not a copied folder: that is what makes automatic updates work.
+`install.sh` turns on SPI, installs the packages and typefaces, sets the time zone
+to Australia/Sydney (`TIMEZONE=Australia/Perth bash install.sh` for another),
+downloads the quotes, and makes the clock and updater start on boot. At the end it
+prints the settings page PIN. Running it again is safe.
 
-After the reboot the clock starts by itself. To check the screen on its own:
+## 2. Test the screen
 
 ```
 sudo systemctl stop litclock
@@ -54,148 +53,246 @@ python3 tools/test_display.py     # one flashing full refresh, then three fast u
 sudo systemctl start litclock
 ```
 
-Useful commands: `sudo systemctl restart litclock`, `journalctl -u litclock -f`
-(live log), `python3 -m litclock --preview 13:36 test.png` (save any minute as a
-picture without touching the display).
+It prints how long each step takes and says what to check if something is wrong.
 
-## 2. The quotes
+## 3. Using the clock
+
+### The knob
+
+| On the clock face | In the menu |
+|---|---|
+| Turn: another quote for this minute | Turn: move, or change the highlighted value |
+| Press: open the menu | Press: select or save |
+| Hold: full refresh | Hold: go back |
+
+The menu has text size, typeface, time style, alignment, book and author, dark
+mode, digital time, date, family friendly, quiet hours, full refresh, flip 180°,
+the settings page address and PIN, Wi-Fi setup, updates, the battery settings and
+shut down. It closes by itself after 30 seconds.
+
+### The settings page
+
+On a phone or computer on the same Wi-Fi, open `http://<pi-name>.local:8080` and
+enter the PIN (from the end of `install.sh`, from `python3 -m litclock --pin`, or
+from the knob menu under *About and settings page*). It shows a live preview, so
+you can try sizes and typefaces before saving.
+
+It is plain HTTP, meant for your home network. Do not forward its port to the
+internet.
+
+### Settings
+
+| Setting | Choices |
+|---|---|
+| `text_size` | `xs`, `small`, `medium`, `large` (default), `xl` |
+| `font` | `Gelasio` (default) and the typefaces below |
+| `time_style` | `bold`, `underline`, `bold_underline`, `plain` |
+| `align` | `left`, `centre` |
+| `footer_text` (book and author) | `off`, `small`, `medium`, `large` |
+| `dark_mode`, `show_time`, `show_date` | `true` / `false` |
+
+`large` fills the screen as far as the margins allow. `xl` also narrows the
+margins and line spacing; short quotes grow a lot, long ones only a little,
+because they already fill the screen. The smaller sizes shrink every quote.
+[config.toml](config.toml) lists every setting, including exact pixel values.
+
+There are three layers, and later ones win: built-in defaults, `config.toml` (in
+GitHub), then `settings.local.json` (on the clock, written by the knob and the
+settings page). The second never gets overwritten by the clock, so updates are
+never blocked. If a change you push to `config.toml` seems to be ignored, that
+setting was changed on the clock: use **Use the settings from GitHub** on the
+settings page.
+
+### Typefaces
+
+`install.sh` adds DejaVu Serif and Sans, Liberation Serif and Sans, Typewriter
+(Liberation Mono), Linux Libertine, Pagella (Palatino style), Schoolbook,
+Vollkorn, Comic Neue and, on newer Raspberry Pi OS (Trixie), Atkinson
+Hyperlegible. Some draw wider than others, so the same quote can come out a
+different size.
+
+To add your own, put `MyFont-Regular.ttf`, `MyFont-Bold.ttf` and (optionally)
+`MyFont-Italic.ttf` in `fonts/`. It appears in the menus. Only add fonts whose
+licence allows publishing them, because this repository is public.
+
+## 4. Updates from GitHub
+
+Change anything here on GitHub (a setting, a quote, the code) and the clock picks
+it up within about five minutes. **The clock asks GitHub**, so nothing needs to
+reach in through your router.
+
+For each new version the clock:
+
+1. unpacks it into a throwaway folder, rebuilds the quotes there if they changed,
+   and runs `python3 -m litclock --selftest`;
+2. installs it only if that passes, then restarts itself;
+3. goes back to the previous version if the new one does not get as far as
+   drawing the screen, and skips that version from then on.
+
+So a typing mistake in `config.toml` or broken code stays off the screen. The
+self-test cannot catch every kind of mistake, such as one in the display commands.
+
+- **See what happened:** the settings page or the knob's About screen. Details are
+  in `state/update.log`, or run `journalctl -u litclock-update`.
+- **Check now:** knob menu or settings page. **Turn off:** `auto_update`.
+- **It pauses** if you edit a tracked file on the clock, rather than overwrite it.
+- **System files** (`install.sh`, the `.service`, `.timer` and `.path` files and
+  `tools/litclock-helper`) need `bash install.sh` again. The settings page tells you.
+
+> **Security:** anyone who can push to this repository can run code on your clock.
+> Turn on two-factor sign-in for your GitHub account. The part that runs as root
+> (shutdown and Wi-Fi) is a separate copy that updates cannot change, but if your
+> Pi user can use `sudo` without a password, code on the clock has full control.
+
+## 5. Wi-Fi
+
+If the clock starts and cannot find a network it knows within 90 seconds, it
+makes its own hotspot and shows how to join it:
+
+1. On your phone, join **LitClock-Setup** with the password on the screen.
+2. Open the address on the screen (`http://10.42.0.1:8080`) and sign in with the PIN.
+3. Choose **Wi-Fi settings**, pick your network and enter its password.
+
+If it cannot connect, the hotspot comes back. While the hotspot is up and nobody
+is using it, the clock drops it every five minutes to look for known networks, so
+a router that was slow to start after a power cut is picked up by itself. A short
+dropout while the clock is running does not start the hotspot. You can also start
+it from the knob menu (it closes after 10 minutes).
+
+## 6. Wiring the knob
+
+| KY-040 | Pi | Physical pin |
+|---|---|---|
+| CLK | GPIO5 | 29 |
+| DT | GPIO6 | 31 |
+| SW | GPIO13 | 33 |
+| + | **3.3 V** (never 5 V: the board pulls CLK and DT up to it) | 17 |
+| GND | GND | 34 |
+
+None of these pins are used by the display. Check it with
+`python3 tools/test_hardware.py` (stop the clock first). If it turns the wrong
+way, set `knob_reverse = true`.
+
+## 7. Battery and safe shutdown
+
+> **Do not wire LBO or USB straight to the Pi.** Pi pins take 3.3 V at most. LBO
+> sits at battery voltage (up to 4.2 V) and USB is the 5 V from the charger
+> ([Adafruit's pin guide](https://learn.adafruit.com/adafruit-powerboost-1000c-load-share-usb-charge-boost/pinouts)).
+
+Parts: one Schottky diode (BAT43, BAT85 or 1N5817), one 10 kΩ and one 15 kΩ resistor.
+
+```
+LBO:   PowerBoost LBO ──|◄──── GPIO26 (pin 37)
+                         the diode's stripe faces the PowerBoost
+
+USB:   PowerBoost USB ──[10 kΩ]──┬── GPIO16 (pin 36)
+                                 [15 kΩ]
+                                 └── GND
+```
+
+LBO uses a diode and not a resistor divider because Adafruit's guide does not give
+the value of the PowerBoost's own pull-up resistor on LBO. With a divider, that
+resistor could drag a healthy battery's reading low enough to look flat. With the
+diode, the Pi's own 3.3 V pull-up supplies the "fine" level and the PowerBoost can
+only pull it down.
+
+**Before connecting to the Pi**, plug in the charger and measure the USB junction
+(where GPIO16 will go) with a multimeter: about 3.0 V, and never above 3.3 V. Check
+the diode's direction with the meter's diode test. Then connect, and run
+`python3 tools/test_hardware.py --battery`: unplugging the charger should show
+USB `absent`.
+
+Then turn on **Low battery shutdown** in the knob menu or settings page. It is
+off until you do. The clock then shuts down when:
+
+- LBO has been low for 10 seconds with no charger (under 3.2 V), or
+- it has been on battery for `battery_minutes` (default 30; 0 waits for LBO).
+  This only counts once the clock has seen USB power, so a missing USB wire
+  cannot shut it down.
+
+A small battery mark appears bottom left while on battery. Before shutting down
+the screen says why (e-paper keeps that without power). Plugging in during the 10
+second warning cancels it.
+
+**Restarting:** after a shutdown the PowerBoost still supplies 5 V, so the Pi
+stays off, even when the charger comes back, until its power is switched off and
+on (for example with a switch from the PowerBoost's EN pin to GND). A shut-down Pi
+also still draws a little from the battery. Restarting by itself needs extra
+hardware and is not decided yet.
+
+## 8. The quotes
 
 `tools/build_quotes.py` merges seven community collections straight from GitHub
 (JohsEnevoldsen/literature-clock, cdmoro/literature-clock,
 elegantalchemist/literaryclock, kapoorankush/litclock, srosebattles/quoting_clock,
 colechang/Literary-Clock and the confident rows of CaptConrado/literaryclock's
-mined candidates) and adds the files in `data/`.
+mined candidates) and adds the files in `data/`. The result, `data/quotes.json`,
+stays on the clock and is never committed.
 
-Coverage when built on 21 November 2026:
+Coverage when built on 29 November 2026:
 
 - 6,889 different quotes, and every one of the 1,440 minutes has at least one.
-- 221 quotes are flagged as not safe for work and are hidden by default. With
-  them hidden, every minute still has a quote once `data/my_quotes.csv` is included.
+- 218 are flagged as not safe for work and hidden by default. With them hidden,
+  every minute still has a quote.
 - With the filter on, 136 minutes have only one quote, so those repeat daily.
   269 have two, 470 have three, and 565 have four or more.
 - Thin minutes also borrow a quote from the same clock time twelve hours away
   when nothing in the quote says morning or evening (636 borrowed in total).
-- `data/flag_overrides.csv` un-hides three mildly flagged quotes (00:26, 03:49,
-  05:31). Each line is `time|start of title|sfw` or `nsfw`; edit it to taste.
+- `data/flag_overrides.csv` un-hides three mildly flagged quotes. Each line is
+  `time|start of title|sfw` or `nsfw`.
 
 `data/extras_public_domain.csv` holds 268 quotes found by scanning public-domain
 novels (Standard Ebooks and the Gutenberg Time dataset, authors who died before
-1955) for sentences that state a time. They were picked by a program and
-spot-checked, not read one by one, so expect the odd clumsy one. Delete any line
-you dislike and rebuild.
+1955). They were picked by a program and spot-checked, not read one by one, so
+expect the odd clumsy one.
 
 **Rotation.** Each minute keeps its own shuffled list and steps one place per
-day, so a minute never repeats a quote until it has shown all of them.
+day, so a minute does not repeat a quote until it has shown all of them.
 
-**Adding your own.** Put one quote per line in `data/my_quotes.csv`:
+**Adding your own.** One quote per line in `data/my_quotes.csv`. Edit it on
+GitHub and the clock rebuilds its quotes by itself.
 
 ```
 time|timestring|quote|title|author|sfw
 06:07|seven minutes past six|It was seven minutes past six when the kettle boiled.|My Book|A. Writer|sfw
 ```
 
-`time` is 24-hour. `timestring` must appear in the quote exactly; that is the
-part shown in bold. Do not use the `|` character inside a field. Then:
+`time` is 24-hour. `timestring` must appear in the quote exactly; that is the part
+picked out. Do not use the `|` character inside a field.
 
-```
-python3 tools/build_quotes.py && sudo systemctl restart litclock
-```
+## 9. How the display is driven
 
-The build prints how many minutes have 0, 1, 2... quotes, so you can see where
-your additions help most.
-
-## 3. How the display is driven
-
-- Every minute: a fast partial update (no flashing), started 1.2 s early so it
-  lands on the minute.
-- On the hour: a full refresh, which flashes for a few seconds and clears any
-  ghosting. Change `full_refresh_minutes` if you want it more or less often.
+- Every minute: a fast partial update (no flashing), started 1.2 s early
+  (`lead_seconds`) so it lands on the minute.
+- On the hour: a full refresh, which flashes and clears ghosting.
+  `full_refresh_minutes` changes how often.
 - The panel is put to sleep between updates, as Waveshare advises.
 - If an update fails, the next one is a full refresh.
 
-Settings live in `config.toml`. `quiet_start` / `quiet_end` pause the clock
-overnight. `rotate_180 = true` flips the picture if it is upside down in the case.
+## Files and development
 
-## 4. The case
+| Path | What it is |
+|---|---|
+| `config.toml` | Settings |
+| `litclock/` | The program (`clock.py` is the main loop) |
+| `tools/` | Quote builder, hardware tests, updater, root helper |
+| `tests/` | Automatic tests (no Pi or internet needed) |
+| `data/`, `fonts/` | Extra quotes and the Gelasio typeface |
+| `case/` | The older 20 November case, superseded ([notes](case/README.md)) |
 
-Files are in `case/out/`. Import the STEP files into Bambu Studio (or use the STLs).
+```
+python3 -m unittest discover -s tests          # run the tests
+python3 -m litclock --selftest                 # what the updater runs
+python3 -m litclock --preview 13:36 test.png   # save any minute as a picture
+python3 -m litclock --simulate frames --web-port 8080   # no hardware, with the settings page
+```
 
-| Part | Qty | Size (mm) | Print orientation |
-|---|---|---|---|
-| `frame_left`, `frame_right` | 1 each | 151 x 229 x 8 | Front face on the bed |
-| `back_left` | 1 | 101 x 229 x 7.2 | Flat rear face on the bed |
-| `back_right` | 1 | 201 x 229 x 7.2 | Flat rear face on the bed |
-| `electronics_cover` | 1 | 110 x 106 x 27 | Vented face on the bed, supports for the screw ears |
-| `wall_spacer` | 2 | 51 x 26 x 27 | Keyhole face on the bed, supports for the ears (wall mounting only) |
-| `foot` | 2 | 28 x 48 x 92 | On its side (desk use only) |
-| `pi_spacer` | 4 | 6.5 dia x 4 | Flat |
-
-Assembled size: 302.5 x 228.5 mm, 11 mm thick, plus 27 mm at the electronics cover.
-PLA or PETG, 0.2 mm layers, 3 walls, 15 % infill is plenty.
-
-Hardware: 32 M3 x 8 screws (24 around the edge, 4 for the cover, 4 for the
-wall spacers), 4 M2.5 x 10 screws for the Pi, two 16 mm offcuts of 1.75 mm
-filament as alignment pins, thin felt or foam (about 0.5 mm) to sit behind the
-glass. Screws cut their own thread in the printed pilot holes.
-
-### Measure before you print
-
-Four numbers in `case/case.py` are estimates from product photos, because the
-panel's mechanical drawing was not available:
-
-- `BORDER_TOP` (4.5) and `BORDER_BOTTOM` (12.6): glass edge to picture edge.
-- `FPC_CENTRE_X` (0) and `FPC_W` (30): where the ribbon leaves the bottom edge
-  and how wide it is.
-
-When the panel arrives, measure those, edit the values at the top of `case.py`
-and run `pip install cadquery && python3 case.py` to regenerate the parts. Or
-send the numbers to Claude and ask for updated files.
-
-### Wooden frame instead
-
-A wooden frame works well and only the front changes. Keep the printed
-`electronics_cover`, `pi_spacer` and (for a wall) `wall_spacer` parts, and screw
-them to a 3 mm plywood or MDF backing board in place of the printed back.
-
-| What | Size (mm) | Notes |
-|---|---|---|
-| Glass panel | 286.3 x 212.3 x 1.2 | Datasheet |
-| Rebate (recess the glass sits in) | 287.5 x 213.5 | 0.6 clearance each side |
-| Rebate depth | 5 or more | Glass 1.2 + felt 0.5 + 3 mm backing board |
-| Sight opening | 277.5 x 197.2 | Picture area plus 1 mm each side |
-| Lip over the glass | 5.0 left and right, 4.1 top, 12.2 bottom | Top and bottom depend on the borders you measure |
-| Lip thickness at the opening | 2 to 3 | Bevel the inside edge so it does not shade the screen |
-| Notch in the bottom rebate wall | 46 wide x 3.5 deep, centred | Room for the ribbon to fold back |
-| Ribbon slot in the backing board | 38 x 7, centred | 8 to 15 above the bottom edge of the glass |
-| Electronics cover footprint | 98 x 94, 27 deep | Sits just above the ribbon slot |
-
-The same warning applies: measure the panel's borders and ribbon position before
-cutting. Hold the backing board in with turn buttons so the panel can come out.
-Ask Claude for a 1:1 drilling template for the backing board once you have the
-measurements.
-
-### Assembly
-
-1. Push the two filament pins into one frame half, add a drop of superglue to
-   the seam and join the halves face-down on a flat surface.
-2. Lay the panel face-down in the frame, ribbon at the bottom. Fold the ribbon
-   gently back over the bottom edge. Never crease it.
-3. Lay the felt on the back of the glass. Lower `back_right` on, feeding the
-   ribbon through its slot, then `back_left`. Fit the M3 screws around the edge.
-   The two back pieces overlap the frame seam, which locks everything together.
-4. Screw the Pi to the back plate on the four spacers with its sockets facing
-   the cover's side window. Plug in the HAT, adapter board and ribbon.
-5. Fit the electronics cover. Add the two wall spacers for wall mounting (two
-   screws in the wall, 220 mm apart), or slide the two feet onto the bottom edge
-   for a desk.
-
-The power cable plugs into the Pi's micro-USB socket through the side window and
-runs behind the clock.
+Without a Pi, run `python3 tools/build_quotes.py` first, and install Pillow.
 
 ## Licences
 
 Clock software: yours to use and change. The display register sequences in
-`litclock/epd13in3k_fast.py` are adapted from Waveshare's e-Paper examples.
-Gelasio is under the SIL Open Font Licence (`fonts/OFL.txt`). The downloaded
-quote collections belong to their compilers and the quoted authors, and are for
-personal use.
+`litclock/epd13in3k_fast.py` are adapted from Waveshare's e-Paper examples, whose
+permission notice is in that file. Gelasio is under the SIL Open Font Licence
+(`fonts/OFL.txt`). The downloaded quote collections belong to their compilers and
+the quoted authors, and are for personal use.

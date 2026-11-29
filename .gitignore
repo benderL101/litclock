@@ -4,7 +4,6 @@ data/cache/
 
 # this clock only
 settings.local.json
-data/local_quotes.csv
 state/
 
 __pycache__/
