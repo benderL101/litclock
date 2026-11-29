@@ -115,7 +115,7 @@ class Clock:
                 self.quiet_shown = True
             return
         was_quiet, self.quiet_shown = self.quiet_shown, False
-        on_the_hour = target.minute == 0 and self.cfg["full_refresh_minutes"] >= 60
+        on_the_hour = target.minute == 0 and self.cfg["full_refresh_minutes"] == 60
         self.since_full += 1
         self.show(frame_for(self.store, target, self.cfg), force_full=was_quiet or on_the_hour)
 
@@ -131,9 +131,11 @@ class Clock:
                 self.sleep(wait)
             self.tick(target)
             done += 1
-            # never run two updates inside the same minute
+            # never run two updates inside the same minute. A larger gap means the
+            # clock moved backwards (daylight saving ended, or a time correction),
+            # and waiting it out would freeze the screen for that long.
             remaining = (target - self.now()).total_seconds()
-            if remaining > 0:
+            if 0 < remaining <= 60:
                 self.sleep(remaining + 0.05)
 
 

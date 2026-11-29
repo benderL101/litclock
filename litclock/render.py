@@ -36,11 +36,25 @@ def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.BASIC)
 
 
+def find_phrase(quote: str, phrase: str) -> int:
+    """Where the time phrase starts, preferring a whole-word match so that "ten"
+    is not picked out of the middle of "pretended". -1 if it is not there."""
+    if not phrase:
+        return -1
+    pattern = re.escape(phrase)
+    if phrase[0].isalnum():
+        pattern = r"(?<![^\W_])" + pattern
+    if phrase[-1].isalnum():
+        pattern += r"(?![^\W_])"
+    match = re.search(pattern, quote, re.IGNORECASE)
+    return match.start() if match else quote.lower().find(phrase.lower())
+
+
 def _atoms(quote: str, phrase: str):
     """Split the quote into unbreakable pieces: (text, bold, space_before)."""
     quote = re.sub(r"\s+", " ", quote).strip()
     spans = []
-    idx = quote.lower().find(phrase.lower()) if phrase else -1
+    idx = find_phrase(quote, phrase)
     if idx >= 0:
         spans = [(quote[:idx], False), (quote[idx:idx + len(phrase)], True), (quote[idx + len(phrase):], False)]
     else:
