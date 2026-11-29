@@ -149,6 +149,7 @@ class NetWatch:
         self.last_used = float("-inf")
         self.message = ""
         self.state = None
+        self.seen = []                 # networks listed just before the hotspot took the radio
         self.commands = queue.Queue()
         self._stop = threading.Event()
 
@@ -159,7 +160,18 @@ class NetWatch:
     def info(self):
         return {"name": HOTSPOT_NAME, "password": self.password, "address": HOTSPOT_ADDRESS}
 
+    def networks(self):
+        """What to offer on the Wi-Fi page. While the radio is busy being a
+        hotspot it may list little or nothing, so earlier results are added."""
+        found = self.system.scan()
+        if self.active:
+            names = {n["name"] for n in found}
+            found = found + [dict(n, in_use=False) for n in self.seen if n["name"] not in names]
+        return found
+
     def _start_hotspot(self):
+        if not self.active:
+            self.seen = self.system.scan()
         ok, why = self.system.hotspot_start(HOTSPOT_NAME, self.password)
         self.last_try = self.monotonic()
         if ok:

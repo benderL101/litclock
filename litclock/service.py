@@ -234,7 +234,7 @@ class Service:
             self.clock.post(("action", name))
 
     def wifi_networks(self):
-        return self.system.scan()
+        return self.watch.networks() if self.watch else self.system.scan()
 
     def wifi_connect(self, ssid, password, hidden):
         if self.watch:

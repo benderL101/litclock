@@ -254,6 +254,10 @@ class Battery(unittest.TestCase):
 class FakeSystem:
     def __init__(self):
         self.calls, self.connected, self.hotspot_ok, self.connect_ok = [], False, True, True
+        self.visible = [{"name": "Home", "signal": 80, "secure": True, "in_use": False}]
+
+    def scan(self):
+        return list(self.visible)
 
     def status(self):
         return {"connected": self.connected, "hotspot": False, "name": "Home", "address": "192.168.1.9"}
@@ -293,6 +297,12 @@ class SetupHotspot(unittest.TestCase):
         self.run_seconds(20)
         self.assertEqual(self.system.calls, ["start"])
         self.assertEqual(self.events[-1][1]["password"], "abcd2345")
+
+    def test_networks_seen_before_the_hotspot_are_still_offered(self):
+        self.run_seconds(100)
+        self.system.visible = []                  # the radio cannot scan while it is a hotspot
+        self.run_seconds(10)
+        self.assertEqual([n["name"] for n in self.watch.networks()], ["Home"])
 
     def test_a_later_dropout_does_not_take_over_the_screen(self):
         self.system.connected = True
