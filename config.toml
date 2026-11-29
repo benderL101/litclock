@@ -22,7 +22,7 @@ show_date = false             # date, bottom left
 rotate_180 = false            # true if the picture is upside down in your case
 full_refresh_minutes = 60     # flashing clean-up refresh; lower it if ghosting builds up
 use_partial_refresh = true    # false = flash on every minute (only for troubleshooting)
-lead_seconds = 1.2            # start the update this long before the minute turns
+lead_seconds = 1.6            # start this long before the minute turns (a fast update takes 1.3 s)
 
 # ---- quotes ---------------------------------------------------------------
 family_friendly = true        # false also shows quotes flagged as not safe for work

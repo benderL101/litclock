@@ -99,7 +99,7 @@ class EPD:
         time.sleep(0.01)
         while self._busy.value == 1:          # BUSY is high while the panel works
             if time.monotonic() > deadline:
-                raise BusyTimeout("panel stayed busy; check the ribbon cable and HAT seating")
+                raise BusyTimeout("panel stayed busy; check the wires and both ribbons")
             time.sleep(0.01)
         time.sleep(0.02)
 

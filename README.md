@@ -10,13 +10,17 @@ battery backup.
 
 ## What has and has not been tested
 
-| Tested (on a PC, and by the tests GitHub runs on Debian) | **Not yet tried on real hardware** |
+**On real hardware:** the screen test (`tools/test_display.py`) worked on 30 November
+2026, on a Pi Zero 2 WH wired as shown below: a full refresh took 3.5 s and each
+fast update 1.3 s.
+
+| Tested on a PC, and by the tests GitHub runs on Debian | **Not yet confirmed on real hardware** |
 |---|---|
-| Layout of every quote at every text size | The e-paper panel. Its command sequences and refresh table match Waveshare's official driver, but no panel has run them |
+| Layout of every quote at every text size | The clock running over hours: timing and ghosting |
 | Timing, including both daylight saving changes | The knob and its wiring (tested with the `gpiozero` library's simulated pins) |
 | Knob menu, battery logic, updates with rollback, settings page | The battery, power and switch wiring, and a real shutdown |
 | | The Wi-Fi setup hotspot and changing Wi-Fi |
-| | `install.sh` on a real Pi (dry run only) |
+| | `install.sh` from start to finish, automatic updates and the settings page |
 
 Start with [the display test](#2-test-the-screen), then the knob, and wire the
 battery last. The knob and battery are optional, so the clock can run from a wall
@@ -439,8 +443,10 @@ picked out. Do not use the `|` character inside a field.
 
 ## 9. How the display is driven
 
-- Every minute: a fast partial update (no flashing), started 1.2 s early
-  (`lead_seconds`) so it lands on the minute.
+- Every minute: a fast partial update (no flashing), started 1.6 s early
+  (`lead_seconds`) so it lands on the minute. On a Pi Zero 2 WH the update itself
+  took 1.3 s, and a full refresh 3.5 s; the rest of the head start is for drawing
+  the quote, which has not been timed on the Pi.
 - On the hour: a full refresh, which flashes and clears ghosting.
   `full_refresh_minutes` changes how often.
 - The panel is put to sleep between updates, as Waveshare advises.

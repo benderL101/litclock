@@ -34,7 +34,7 @@ class Timing(unittest.TestCase):
         self.assertGreaterEqual(len(minutes), 4)
         for passed, _, minute in rig.shown[2:]:
             early = (minute - rig.start).total_seconds() - (passed - rig.screen.seconds["partial"])
-            self.assertAlmostEqual(early, 1.2, delta=0.1)
+            self.assertAlmostEqual(early, rig.config["lead_seconds"], delta=0.1)
 
     def test_full_refresh_on_the_hour(self):
         rig = self.rig(dt.datetime(2026, 6, 1, 10, 57, 10))

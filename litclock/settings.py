@@ -92,7 +92,7 @@ SETTINGS = (
     # ---- config.toml only -----------------------------------------------
     _s("update_minutes", 5, "int", minimum=5, maximum=1440),
     _s("update_branch", "main", "branch"),
-    _s("lead_seconds", 1.2, "float", minimum=0, maximum=10),
+    _s("lead_seconds", 1.6, "float", minimum=0, maximum=10),
     _s("wait_for_time_sync", True, "bool"),
     _s("knob_enabled", True, "bool"),
     _s("knob_clk_pin", 5, "pin"),
