@@ -24,21 +24,106 @@ adapter [while parts are on the way](#6-wiring-the-knob).
 
 ## 1. Set up the Raspberry Pi
 
-1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. In the
-   Imager settings set a username, your Wi-Fi name and password, and turn on SSH.
-2. Plug the display HAT onto the Pi and connect the panel's ribbon through the
-   small adapter board, as in Waveshare's instructions. Leave the two small
-   switches on the HAT as they came in the kit.
-3. Power the Pi, wait a minute or two, log in, then run:
+### Connect the screen
 
-   ```
-   ssh <user>@<pi-name>.local
-   sudo apt-get update && sudo apt-get install -y git
-   git clone https://github.com/benderL101/litclock.git
-   cd litclock
-   bash install.sh
-   sudo reboot
-   ```
+These steps are for the kit with the **e-Paper Driver HAT (B)**: the screen, its
+orange ribbon, a small **e-Paper Adapter**, a white ribbon, the driver board and a
+cable with nine coloured wires. The chain is:
+
+screen → orange ribbon → adapter → white ribbon → driver board → nine wires → Pi
+
+[Waveshare's photo of the assembled kit](https://www.waveshare.com/img/devkit/LCD/13.3inch-e-Paper-HAT-K/13.3inch-e-Paper-HAT-K-details-3.jpg)
+shows the layout.
+
+> - **Keep the Pi unplugged.** Never connect or disconnect anything while it is powered.
+> - The screen is glass only 1.2 mm thick. Lay it face up on a clean cloth on a
+>   flat surface, supported all over, with nothing resting on it. Hold it by its
+>   edges, never by the ribbon.
+> - Do not crease the orange ribbon or bend it towards the front of the screen. Do
+>   not touch the gold contacts or use metal tools on them.
+
+**Lay out the parts.** Screen face up (you can then read **FPC-7701 REV.B** on its
+orange ribbon). The adapter goes at the end of that ribbon with its **sockets
+facing up** and an empty socket towards the screen. The driver board goes beyond
+the white ribbon, labelled side up. Move the boards to suit the orange ribbon.
+
+**Ribbons.** Each socket has a black latch. On the adapter it is on the side
+nearest the middle of the board.
+
+1. With a fingernail, lift the latch by its edge furthest from where the ribbon
+   goes in. It is delicate: if gentle pressure does not move it, stop and check.
+2. Slide the ribbon straight in from the other side (cream on these sockets) until
+   it stops, with both corners level. It needs very little force.
+3. Hold it there and press the latch flat. A very light tug should not move it.
+
+| Ribbon | Which way up |
+|---|---|
+| Orange, into the adapter | **FPC-7701 REV.B** and the gold stripes facing **up** |
+| White, at both ends | Its printing facing **up** |
+
+**Switch.** Set **Interface Config** on the driver board to **0** (4-line SPI).
+
+**Nine wires.** Do not plug the driver board onto the Pi, although Waveshare's
+photos also show it mounted that way: it would cover pins that the knob and
+battery use. Connect it with the wires instead.
+
+![Raspberry Pi pin map for the nine screen wires](docs/wiring-screen-pins.svg)
+
+To find pin 1, hold the Pi parts side up with the memory card slot at the top and
+the pins on the right. Pin 1 is the top pin of the **inner** column and pin 2 is
+beside it, nearer the edge. Odd numbers run down the inner column and even numbers
+down the outer one. Underneath, pin 1 has a **square solder pad**. If the two
+checks disagree, stop.
+
+| Label on driver board | Wire colour | Pi pin | Pi signal |
+|---|---|---|---|
+| VCC | red | **1** | 3.3 V |
+| GND | black | **9** | ground |
+| DIN | blue | **19** | GPIO10 |
+| SCLK | yellow | **23** | GPIO11 |
+| CS | orange | **24** | GPIO8 |
+| DC | green | **22** | GPIO25 |
+| RST | white | **11** | GPIO17 |
+| BUSY | purple | **18** | GPIO24 |
+| PWR | brown | **12** | GPIO18 |
+
+The labels are what count. The colours are those on the cable this clock was built
+with, so follow each wire to the white plug and check it against its label. **Before
+powering up, check that pins 2 and 4 are empty** (they are 5 V) and that every
+connector is pushed fully on. The PowerBoost uses pin 2
+[later](#7-battery-and-safe-shutdown).
+
+### Prepare the memory card
+
+In [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
+**Raspberry Pi Zero 2 W**, then **Raspberry Pi OS Lite (64-bit)** (under
+*Raspberry Pi OS (other)*), and your memory card. This erases the card. In the
+settings, enter:
+
+- a computer name, such as `litclock` (this is `<pi-name>` below)
+- a username and password
+- your Wi-Fi name and password, using a **2.4 GHz** network (this Pi cannot use 5 GHz)
+- your Wi-Fi country (AU) and time zone
+- **SSH** on, using a password
+
+### Install the clock
+
+Put the card in the Pi, plug a 5 V adapter into **PWR IN** and wait about five
+minutes the first time. Then, from your computer:
+
+```
+ssh <user>@<pi-name>.local
+```
+
+and on the Pi:
+
+```
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/benderL101/litclock.git
+cd litclock
+bash install.sh
+sudo reboot
+```
 
 Use `git clone`, not a copied folder: that is what makes automatic updates work.
 `install.sh` turns on SPI, installs the packages and typefaces, sets the time zone
@@ -48,13 +133,28 @@ prints the settings page PIN. Running it again is safe.
 
 ## 2. Test the screen
 
+Log in to the Pi again, then:
+
 ```
+cd litclock
 sudo systemctl stop litclock
 python3 tools/test_display.py     # one flashing full refresh, then three fast updates
 sudo systemctl start litclock
 ```
 
 It prints how long each step takes and says what to check if something is wrong.
+When it works, the screen flashes, shows the test message and ends on *Fast update
+3 of 3*. The full refresh normally takes about 3 to 5 seconds.
+
+| Problem | Check |
+|---|---|
+| The full refresh takes under a second and nothing changes | Red, black, brown and purple wires; both ribbons |
+| "panel stayed busy" | White and purple wires; both ribbons |
+| Scrambled or partial picture | Blue, yellow, green and orange wires; the switch at 0 |
+| "SPI is not on" | Run `sudo reboot`, then test again |
+
+**Before changing any wire or ribbon,** run `sudo shutdown -h now`, wait about 30
+seconds and unplug the Pi.
 
 ## 3. Using the clock
 
