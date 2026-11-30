@@ -12,7 +12,11 @@ battery backup.
 
 **On real hardware:** the screen test (`tools/test_display.py`) worked on 30 November
 2026, on a Pi Zero 2 WH wired as shown below: a full refresh took 3.5 s and each
-fast update 1.3 s.
+fast update 1.3 s. In the running clock, however, fast updates came out faint with
+earlier quotes left behind. Until that is fixed, `config.toml` sets
+`use_partial_refresh = false`, so every minute is a full, flashing refresh.
+Waveshare advises at least 3 minutes between refreshes, so treat this as
+temporary.
 
 | Tested on a PC, and by the tests GitHub runs on Debian | **Not yet confirmed on real hardware** |
 |---|---|
