@@ -102,17 +102,36 @@ class Display(unittest.TestCase):
         resets = [value for pin, value in self.wire.events if pin == 17]
         self.assertEqual(resets, [1, 0, 1])
 
+    def fast_update_commands(self, old, new):
+        lut = driver.LUT_PARTIAL
+        return ([(0x3C, [0x80]), (0x32, lut[:105]), (0x03, [lut[105]]), (0x04, lut[106:109]),
+                 (0x2C, [lut[109]]), (0x37, [0, 0, 0, 0, 0, 0x40, 0, 0, 0, 0]), (0x3C, [0x80]),
+                 (0x22, [0xC0]), (0x20, [])]
+                + self.WINDOW + [(0x26, list(old))] + self.WINDOW + [(0x24, list(new)), (0x22, [0xCF]),
+                                                                      (0x20, [])])
+
     def test_fast_update_reloads_the_old_picture_first(self):
         old, new = bytes([0xFF]) * driver.FRAME_BYTES, bytes([0x0F]) * driver.FRAME_BYTES
-        self.epd.show_partial(old, new)
-        lut = driver.LUT_PARTIAL
-        expected = ([(0x3C, [0x80]), (0x32, lut[:105]), (0x03, [lut[105]]), (0x04, lut[106:109]),
-                     (0x2C, [lut[109]]), (0x37, [0, 0, 0, 0, 0, 0x40, 0, 0, 0, 0]), (0x3C, [0x80]),
-                     (0x22, [0xC0]), (0x20, [])]
-                    + self.WINDOW + [(0x26, list(old))] + self.WINDOW + [(0x24, list(new)), (0x22, [0xCF]),
-                                                                          (0x20, [])])
-        self.assertEqual(self.sent(), expected)
-        self.assertEqual(len(lut), 112)
+        self.epd.show_full(old)
+        self.wire.sent.clear()
+        self.epd.show_partial(old, new)                      # still awake: no set-up needed
+        self.assertEqual(self.sent(), self.fast_update_commands(old, new))
+        self.assertEqual(len(driver.LUT_PARTIAL), 112)
+
+    def test_fast_update_after_sleeping_repeats_the_set_up(self):
+        # what the clock does every minute; without the set-up the real panel came out faint
+        old, new = bytes([0xFF]) * driver.FRAME_BYTES, bytes([0x0F]) * driver.FRAME_BYTES
+        self.epd.show_full(old)
+        for _ in range(2):
+            self.epd.sleep()
+            self.wire.sent.clear()
+            self.wire.events.clear()
+            self.epd.show_partial(old, new)
+            set_up = ([(0x12, []), (0x0C, [0xAE, 0xC7, 0xC3, 0xC0, 0x80]), (0x01, [0xA7, 0x02, 0x00])]
+                      + self.WINDOW + [(0x3C, [0x05]), (0x18, [0x80])])
+            self.assertEqual(self.sent(), set_up + self.fast_update_commands(old, new))
+            # two hardware resets, exactly as in the test that looked right on the panel
+            self.assertEqual([v for pin, v in self.wire.events if pin == 17], [1, 0, 1] * 2)
 
     def test_stuck_busy_line_raises(self):
         self.epd._busy_timeout = -1

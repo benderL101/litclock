@@ -67,7 +67,7 @@ def build_items(values: Callable, info: Callable) -> list:
         Item("Quiet hours", "choice", "quiet", quiet_choices),
         Item("Full refresh now", "action", action="refresh"),
         Item("Full refresh every", "choice", "full_refresh_minutes",
-             numbers("full_refresh_minutes", (15, 30, 60, 120), "min")),
+             numbers("full_refresh_minutes", (5, 10, 15, 30, 60, 120), "min")),
         Item("Flip the picture 180°", "toggle", "rotate_180"),
         Item("About and settings page", "info", info=info),
         Item("Start Wi-Fi setup", "action", action="wifi_setup",

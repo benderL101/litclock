@@ -2,9 +2,9 @@
 
 The register sequences and the partial-refresh waveform table come from
 Waveshare's own epd13in3k.py (V1.0, 8 September 2023). This version sends whole
-frames in one SPI transfer, which is far faster on a Pi Zero, and rewrites the
-"previous image" memory before each partial update so the panel can be put to
-sleep between minutes.
+frames in one SPI transfer, which is far faster on a Pi Zero. So that the panel
+can be put to sleep between minutes, a partial update after sleeping repeats the
+set-up and rewrites the "previous image" memory.
 
 Waveshare's notice, which covers the parts taken from their file:
 
@@ -140,9 +140,14 @@ class EPD:
         self._wait()
 
     def show_partial(self, previous: bytes, frame: bytes):
-        """Fast update without flashing (under a second). `previous` is the
+        """Fast update without flashing (about 1.3 s). `previous` is the
         frame currently on the glass."""
         assert len(frame) == FRAME_BYTES and len(previous) == FRAME_BYTES
+        if self.asleep:
+            # Deep sleep loses the panel's set-up. Without repeating it, fast
+            # updates came out faint on the real panel; with it they were solid
+            # (side-by-side test, 30 November 2026).
+            self.wake_and_set_up()
         self._reset()
         self._cmd(0x3C, 0x80)
         self._cmd(0x32, *LUT_PARTIAL[:105])

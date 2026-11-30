@@ -12,17 +12,15 @@ battery backup.
 
 **On real hardware** (30 November 2026, a Pi Zero 2 WH wired as shown below):
 installation, the screen test and automatic updates from GitHub have worked, and
-the clock shows solid text with full refreshes (3.5 s each). **Fast updates are
-not right yet:** they take 1.3 s, but in the running clock they came out faint,
-with earlier quotes left behind. Until that is fixed, `config.toml` sets
-`use_partial_refresh = false`, so every minute is a full, flashing refresh.
-Waveshare advises at least 3 minutes between refreshes, so treat this as
-temporary. `python3 tools/test_fast_updates.py` (stop the clock first) shows fast
-updates five different ways, to compare by eye.
+full refreshes show solid text (3.5 s each). Fast updates first came out faint,
+because deep sleep between minutes loses the panel's set-up. In a side-by-side
+test on the panel, repeating the set-up after waking fixed that, with slight
+ghosting left; the clock now does that, and a full refresh every 10 minutes to
+clear the ghosting. It has not yet been watched over hours.
 
 | Tested on a PC, and by the tests GitHub runs on Debian | **Not yet confirmed on real hardware** |
 |---|---|
-| Layout of every quote at every text size | Fast updates (see above), and ghosting and timing over hours |
+| Layout of every quote at every text size | The running clock over hours: fast updates, ghosting and timing |
 | Timing, including both daylight saving changes | The knob and its wiring (tested with the `gpiozero` library's simulated pins) |
 | Knob menu, battery logic, updates with rollback, settings page | The battery, power and switch wiring, and a real shutdown |
 | | The Wi-Fi setup hotspot and changing Wi-Fi |
@@ -450,12 +448,13 @@ picked out. Do not use the `|` character inside a field.
 ## 9. How the display is driven
 
 - Every minute: a fast partial update (no flashing), started 1.6 s early
-  (`lead_seconds`) so it lands on the minute. On a Pi Zero 2 WH the update itself
-  took 1.3 s, and a full refresh 3.5 s; the rest of the head start is for drawing
-  the quote, which has not been timed on the Pi.
-- On the hour: a full refresh, which flashes and clears ghosting.
-  `full_refresh_minutes` changes how often.
-- The panel is put to sleep between updates, as Waveshare advises.
+  (`lead_seconds`) so it lands on the minute.
+- Every 10 minutes: a full refresh, which flashes and clears the ghosting that
+  fast updates leave. `full_refresh_minutes` changes how often (also on the
+  settings page and in the knob menu); 60 means on the hour.
+- The panel is put to sleep between updates, as Waveshare advises, and set up
+  again before each fast update. Waveshare also advises at least 3 minutes
+  between refreshes; a clock that changes every minute goes against that.
 - If an update fails, the next one is a full refresh.
 
 ## Files and development
