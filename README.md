@@ -10,21 +10,23 @@ battery backup.
 
 ## What has and has not been tested
 
-**On real hardware:** the screen test (`tools/test_display.py`) worked on 30 November
-2026, on a Pi Zero 2 WH wired as shown below: a full refresh took 3.5 s and each
-fast update 1.3 s. In the running clock, however, fast updates came out faint with
-earlier quotes left behind. Until that is fixed, `config.toml` sets
+**On real hardware** (30 November 2026, a Pi Zero 2 WH wired as shown below):
+installation, the screen test and automatic updates from GitHub have worked, and
+the clock shows solid text with full refreshes (3.5 s each). **Fast updates are
+not right yet:** they take 1.3 s, but in the running clock they came out faint,
+with earlier quotes left behind. Until that is fixed, `config.toml` sets
 `use_partial_refresh = false`, so every minute is a full, flashing refresh.
 Waveshare advises at least 3 minutes between refreshes, so treat this as
-temporary.
+temporary. `python3 tools/test_fast_updates.py` (stop the clock first) shows fast
+updates five different ways, to compare by eye.
 
 | Tested on a PC, and by the tests GitHub runs on Debian | **Not yet confirmed on real hardware** |
 |---|---|
-| Layout of every quote at every text size | The clock running over hours: timing and ghosting |
+| Layout of every quote at every text size | Fast updates (see above), and ghosting and timing over hours |
 | Timing, including both daylight saving changes | The knob and its wiring (tested with the `gpiozero` library's simulated pins) |
 | Knob menu, battery logic, updates with rollback, settings page | The battery, power and switch wiring, and a real shutdown |
 | | The Wi-Fi setup hotspot and changing Wi-Fi |
-| | `install.sh` from start to finish, automatic updates and the settings page |
+| | The settings page beyond its sign-in page |
 
 Start with [the display test](#2-test-the-screen), then the knob, and wire the
 battery last. The knob and battery are optional, so the clock can run from a wall

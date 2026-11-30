@@ -117,9 +117,8 @@ class EPD:
         self._cmd(0x4F, 0x00, 0x00)
 
     # ---- public ---------------------------------------------------------
-    def show_full(self, frame: bytes):
-        """Full refresh (flashes, about 4-5 s). Clears any ghosting."""
-        assert len(frame) == FRAME_BYTES
+    def wake_and_set_up(self):
+        """Wake the panel and set it up, as at the start of a full refresh."""
         self._reset()
         self._wait()
         self._cmd(0x12)                               # software reset
@@ -129,6 +128,11 @@ class EPD:
         self._window_full()
         self._cmd(0x3C, 0x05)                         # border
         self._cmd(0x18, 0x80)                         # internal temperature sensor
+
+    def show_full(self, frame: bytes):
+        """Full refresh (flashes, about 4-5 s). Clears any ghosting."""
+        assert len(frame) == FRAME_BYTES
+        self.wake_and_set_up()
         self._bulk(0x24, frame)                       # new image
         self._bulk(0x26, frame)                       # reference image for later partial updates
         self._cmd(0x22, 0xF7)
